@@ -10,57 +10,47 @@ export default function WeatherApp() {
   const handleSearch = async (e) => {
     e.preventDefault();
     if (!city.trim()) return;
-
+    const API_KEY = import.meta.env.VITE_WEATHER_API_KEY;
+    
     setIsLoading(true);
     setError("");
     setWeatherData(null);
+     const apiUrl = import.meta.env.VITE_API_URL;
+    const url = `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${encodeURIComponent(
+      city.trim()
+    )}&days=3&aqi=no&alerts=no`;
 
-    // api part
-    const API_KEY = "734b25e1f65f4ec5a71152511252412";
-   const url = `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${encodeURIComponent(city + ", Morocco")}&days=3&aqi=no&alerts=no`;
-
-    try {
+   try {
       const response = await fetch(url);
       const data = await response.json();
-      if (response.ok && data?.location?.country !== "Morocco") {
-  setError("only Moroccan cities are allowed.");
-  setWeatherData(null);
-  setIsLoading(false);
-  return;
-}
 
       if (!response.ok) {
-        setError(data?.error?.message || "city not found. please try again.");
-      } else {
-        setWeatherData(data);
+        setError(data?.error?.message || "City not found. Please try again.");
+        return;
       }
+
+      setWeatherData(data);
     } catch (err) {
-      setError("failed to show weather data. Check your connection.");
+      setError("Failed to show weather data. Check your connection.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // backfround
   const getBackgroundClass = () => {
-    if (!weatherData) return "bg-default is-day";
+    const conditionText = weatherData?.current?.condition?.text;
+    const isDayValue = weatherData?.current?.is_day;
 
-    const condition = weatherData.current.condition.text.toLowerCase();
-    const isDay = weatherData.current.is_day === 1;
+    if (!conditionText) return "bg-default is-day";
+
+    const condition = conditionText.toLowerCase();
+    const isDay = isDayValue === 1;
 
     let weatherClass = "bg-default";
     if (condition.includes("sunny") || condition.includes("clear")) weatherClass = "bg-sunny";
-    else if (
-      condition.includes("rain") ||
-      condition.includes("drizzle") ||
-      condition.includes("shower")
-    )
+    else if (condition.includes("rain") || condition.includes("drizzle") || condition.includes("shower"))
       weatherClass = "bg-rainy";
-    else if (
-      condition.includes("snow") ||
-      condition.includes("ice") ||
-      condition.includes("sleet")
-    )
+    else if (condition.includes("snow") || condition.includes("ice") || condition.includes("sleet"))
       weatherClass = "bg-snowy";
     else if (condition.includes("cloud") || condition.includes("overcast"))
       weatherClass = "bg-cloudy";
@@ -73,14 +63,12 @@ export default function WeatherApp() {
   };
 
   const formatDay = (dateStr) => {
-    // ladate
     const d = new Date(dateStr);
     return d.toLocaleDateString("en-US", { weekday: "short" });
   };
 
   return (
     <div className={`app-container ${getBackgroundClass()}`}>
-      {/* overlays */}
       <div className="grain" />
       <div className="weather-particles" />
 
@@ -102,60 +90,53 @@ export default function WeatherApp() {
 
         <div className="results-area">
           {isLoading && <p className="loading-text">Loading...</p>}
-
           {error && <p className="error-text">{error}</p>}
 
           {weatherData && !isLoading && !error && (
             <div className="weather-info">
               <h2 className="location-name">
-                {weatherData.location.name}, {weatherData.location.country}
+                {weatherData?.location?.name}, {weatherData?.location?.country}
               </h2>
-
-              <p className="local-time">Local time: {weatherData.location.localtime}</p>
 
               <div className="weather-main">
                 <img
-                  src={`https:${weatherData.current.condition.icon}`}
-                  alt={weatherData.current.condition.text}
+                  src={weatherData?.current?.condition?.icon ? `https:${weatherData.current.condition.icon}` : ""}
+                  alt={weatherData?.current?.condition?.text || "Weather icon"}
                   className="weather-icon"
                 />
                 <div className="temp-block">
-                  <h3 className="temperature">{weatherData.current.temp_c}°C</h3>
-                  <p className="feelslike">Feels like {weatherData.current.feelslike_c}°C</p>
+                  <h3 className="temperature">{weatherData?.current?.temp_c}°C</h3>
+                  <p className="feelslike">Feels like {weatherData?.current?.feelslike_c}°C</p>
                 </div>
               </div>
 
-              <p className="description">{weatherData.current.condition.text}</p>
+              <p className="description">{weatherData?.current?.condition?.text}</p>
 
               <div className="weather-details">
                 <p>
-                  Humidity: <strong>{weatherData.current.humidity}%</strong>
+                  Humidity: <strong>{weatherData?.current?.humidity}%</strong>
                 </p>
                 <p>
-                  Wind: <strong>{weatherData.current.wind_kph} km/h</strong>
+                  Wind: <strong>{weatherData?.current?.wind_kph} km/h</strong>
                 </p>
               </div>
 
-              {/* 3 days afte */}
               <div className="forecast">
                 <h3 className="forecast-title">Next 3 Days</h3>
 
                 <div className="forecast-list">
-                  {weatherData.forecast.forecastday.map((day, index) => (
-                    <div key={index} className="forecast-card">
+                  {weatherData?.forecast?.forecastday?.map((day) => (
+                    <div key={day.date} className="forecast-card">
                       <p className="forecast-date">{formatDay(day.date)}</p>
-
                       <img
-                        src={`https:${day.day.condition.icon}`}
-                        alt={day.day.condition.text}
+                        src={day?.day?.condition?.icon ? `https:${day.day.condition.icon}` : ""}
+                        alt={day?.day?.condition?.text || "Forecast icon"}
                         className="forecast-icon"
                       />
-
                       <p className="forecast-temp">
-                        {Math.round(day.day.maxtemp_c)}° / {Math.round(day.day.mintemp_c)}°
+                        {Math.round(day?.day?.maxtemp_c)}° / {Math.round(day?.day?.mintemp_c)}°
                       </p>
-
-                      <p className="forecast-desc">{day.day.condition.text}</p>
+                      <p className="forecast-desc">{day?.day?.condition?.text}</p>
                     </div>
                   ))}
                 </div>
@@ -163,10 +144,6 @@ export default function WeatherApp() {
             </div>
           )}
         </div>
-
-        <p className="footer-note">
-          Tip: YOU CAN SEE ONLY MOROCCAN CITIES
-        </p>
       </div>
     </div>
   );
